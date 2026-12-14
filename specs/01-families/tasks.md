@@ -13,7 +13,7 @@
 - [x] 7 (R7, R10): Write failing tests for duplicate CNIC and "save nothing / clear message" criteria (R7-a, R10-a, R10-b) | Files: `tests/01-families.test.ts` | Done when: tests run, the new R7/R10 tests fail for the expected reason, and test names include `R7-a`, `R10-a`, `R10-b`.
 - [x] 8 (R7, R10): Implement duplicate-CNIC refusal and no-save behavior for invalid registrations | Files: `lib/ration-desk.ts` | Done when: R7-a, R10-a, and R10-b tests pass and invalid attempts do not create or change saved families.
 - [x] 9 (R8): Write failing tests for income-per-person eligibility boundaries (R8-a to R8-f) | Files: `tests/01-families.test.ts` | Done when: tests run, the new R8 tests fail for the expected reason, and test names include `R8-a` to `R8-f`.
-- [ ] 10 (R8): Implement income-per-person status calculation in `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R8-a to R8-f tests pass and returned/saved statuses match the spec.
+- [x] 10 (R8): Implement income-per-person status calculation in `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R8-a to R8-f tests pass and returned/saved statuses match the spec.
 - [ ] 11 (R9): Write failing test for CNIC masking criterion (R9-a) | Files: `tests/01-families.test.ts` | Done when: test runs, `R9-a` fails for the expected reason, and the test name includes `R9-a`.
 - [ ] 12 (R9): Implement `maskCnic` to return the masked CNIC format | Files: `lib/ration-desk.ts` | Done when: R9-a passes and full CNIC is not returned by the masking function.
 - [ ] 13 (R1-R10): Refactor/test cleanup for Feature 1 only (no behavior changes) | Files: `lib/ration-desk.ts`, `tests/01-families.test.ts` | Done when: code is clearer, contract is unchanged, and all Feature 1 tests still pass.
