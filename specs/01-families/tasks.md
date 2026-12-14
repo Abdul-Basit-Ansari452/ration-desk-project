@@ -4,7 +4,7 @@
 
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 
-- [ ] 1 (R1, R2): Write failing tests for head-of-family name and CNIC format criteria (R1-a, R2-a, R2-b) | Files: `tests/01-families.test.ts` | Done when: tests run, the new R1/R2 tests fail for the expected reason, and test names include `R1-a`, `R2-a`, `R2-b`.
+- [x] 1 (R1, R2): Write failing tests for head-of-family name and CNIC format criteria (R1-a, R2-a, R2-b) | Files: `tests/01-families.test.ts` | Done when: tests run, the new R1/R2 tests fail for the expected reason, and test names include `R1-a`, `R2-a`, `R2-b`.
 - [ ] 2 (R1, R2): Implement minimal validation for required name and CNIC format in `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R1-a, R2-a, and R2-b tests pass without changing exported function names/inputs/outputs.
 - [ ] 3 (R3, R4): Write failing tests for phone and area criteria (R3-a, R3-b, R4-a, R4-b) | Files: `tests/01-families.test.ts` | Done when: tests run, the new R3/R4 tests fail for the expected reason, and test names include `R3-a`, `R3-b`, `R4-a`, `R4-b`.
 - [ ] 4 (R3, R4): Implement phone and area validation in `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R3-a, R3-b, R4-a, and R4-b tests pass.
