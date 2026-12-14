@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRationDesk, maskCnic } from "../lib/ration-desk";
+import { createRationDesk, maskCnic, type Result } from "../lib/ration-desk";
 
 const validFamily = {
   name: "Amina Bibi",
@@ -10,16 +10,20 @@ const validFamily = {
   income: 20000,
 };
 
+function expectRefusal(result: Result): void {
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error).toMatch(/\S/);
+  }
+}
+
 describe("Feature 1: Families (R1-R10)", () => {
   it("R1-a: Given a volunteer enters an empty head-of-family name, when they save the family, then registration is refused with a clear message and nothing is saved", () => {
     const desk = createRationDesk();
 
     const result = desk.registerFamily({ ...validFamily, name: "" });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -29,10 +33,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, cnic: invalidCnic });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(invalidCnic)).toBeUndefined();
   });
 
@@ -57,10 +58,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, phone: "0300123456" });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -69,10 +67,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, phone: "04101234567" });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -81,10 +76,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, area: "Saddar" });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -102,10 +94,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, members: 0 });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -132,10 +121,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, members: 21 });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -144,10 +130,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, members: 2.5 });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -156,10 +139,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, income: 20000.5 });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -168,10 +148,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, income: -1 });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
   });
 
@@ -189,10 +166,7 @@ describe("Feature 1: Families (R1-R10)", () => {
     });
 
     expect(first.ok).toBe(true);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily("42101-1234567-1")).toMatchObject({
       name: "Amina Bibi",
       phone: "03001234567",
@@ -265,10 +239,7 @@ describe("Feature 1: Families (R1-R10)", () => {
 
     const result = desk.registerFamily({ ...validFamily, cnic: "42101-123456-1" });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
     expect(desk.getFamily("42101-123456-1")).toBeUndefined();
     expect(desk.getFamily(validFamily.cnic)).toBeUndefined();
 
@@ -292,10 +263,7 @@ describe("Feature 1: Families (R1-R10)", () => {
     });
 
     expect(first.ok).toBe(true);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error).toMatch(/\S/);
-    }
+    expectRefusal(result);
 
     expect(desk.getFamily("42101-1234567-1")).toEqual({
       name: "Amina Bibi",

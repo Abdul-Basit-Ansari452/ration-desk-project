@@ -12,6 +12,11 @@
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
 export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
+const CNIC_FORMAT = /^(\d{5})-\d{7}-(\d)$/;
+const PHONE_FORMAT = /^03\d{9}$/;
+const ELIGIBLE_LIMIT = 8000;
+const REVIEW_LIMIT = 12000;
+
 export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
 export type Status = "eligible" | "review" | "not_eligible";
@@ -53,9 +58,24 @@ export type RationDesk = {
   getData(): DeskData;
 };
 
+function isAllowedArea(area: string): boolean {
+  return AREAS.some((allowed) => allowed === area);
+}
+
+function getStatus(members: number, income: number): Status {
+  const incomePerPerson = income / members;
+  if (incomePerPerson <= ELIGIBLE_LIMIT) {
+    return "eligible";
+  }
+  if (incomePerPerson <= REVIEW_LIMIT) {
+    return "review";
+  }
+  return "not_eligible";
+}
+
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  const match = /^(\d{5})-\d{7}-(\d)$/.exec(cnic);
+  const match = CNIC_FORMAT.exec(cnic);
   if (!match) {
     return "*****-*******-*";
   }
@@ -75,15 +95,15 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "Head of family name is required." };
       }
 
-      if (!/^\d{5}-\d{7}-\d{1}$/.test(input.cnic)) {
+      if (!CNIC_FORMAT.test(input.cnic)) {
         return { ok: false, error: "CNIC must be in the format 42101-1234567-1." };
       }
 
-      if (!/^03\d{9}$/.test(input.phone)) {
+      if (!PHONE_FORMAT.test(input.phone)) {
         return { ok: false, error: "Phone must be 11 digits and start with 03." };
       }
 
-      if (!AREAS.some((area) => area === input.area)) {
+      if (!isAllowedArea(input.area)) {
         return { ok: false, error: "Area must be one of the allowed areas." };
       }
 
@@ -99,15 +119,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "CNIC is already registered." };
       }
 
-      const incomePerPerson = input.income / input.members;
-      let status: Status;
-      if (incomePerPerson <= 8000) {
-        status = "eligible";
-      } else if (incomePerPerson <= 12000) {
-        status = "review";
-      } else {
-        status = "not_eligible";
-      }
+      const status = getStatus(input.members, input.income);
 
       families.push({ ...input, status });
       return { ok: true, status };
