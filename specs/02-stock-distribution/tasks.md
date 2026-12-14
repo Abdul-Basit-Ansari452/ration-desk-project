@@ -1,9 +1,19 @@
-# Tasks: (feature name)
+# Tasks: Stock and distribution
 
-- Plan: specs/(folder)/plan.md
+- Plan: specs/02-stock-distribution/plan.md
 
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 
-- [ ] 1 (R_): ... | Files: ... | Done when: ...
-- [ ] 2 (R_): ... | Files: ... | Done when: ...
-- [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+- [ ] 1 (R11, R12): Write failing tests R11-a and R12-a to R12-e for 5 items starting at 0 and whole-number stock arrivals above 0 | Files: `tests/02-stock-distribution.test.ts` | Done when: the 6 tests fail for the expected missing-stock-rule reason and their names include the criterion IDs.
+- [ ] 2 (R11, R12): Implement the 5-item stock baseline, `addStock`, `getStock`, and saved-stock restore without changing the exported contract | Files: `lib/ration-desk.ts` | Done when: R11-a and R12-a to R12-e pass, `npm test` is green for those tests, and refused arrivals leave stock unchanged.
+- [ ] 3 (R13): Write failing tests R13-a to R13-d for the Small package at 3 and 4 members and the Large package at 5 and 20 members | Files: `tests/02-stock-distribution.test.ts` | Done when: the 4 tests fail for the expected missing-package-rule reason and their names include R13-a to R13-d.
+- [ ] 4 (R13): Implement the package choice from family size and return it on a successful distribution | Files: `lib/ration-desk.ts` | Done when: R13-a to R13-d pass and the package amounts match the spec exactly.
+- [ ] 5 (R15, R19): Write failing tests R15-a, R15-b, and R19-a to R19-e for the 0 stock floor and all-or-nothing package checks | Files: `tests/02-stock-distribution.test.ts` | Done when: the 7 tests fail for the expected missing stock-check reason and every refusal test asserts that nothing is saved.
+- [ ] 6 (R15, R19): Implement non-negative stock and the single package-stock check before any stock is changed | Files: `lib/ration-desk.ts` | Done when: R15-a, R15-b, and R19-a to R19-e pass and no stock value can become -1.
+- [ ] 7 (R16, R17): Write failing tests R16-a to R16-f and R17-a for eligible, review, not-eligible, and unregistered CNICs | Files: `tests/02-stock-distribution.test.ts` | Done when: the 7 tests fail for the expected missing-distribution-check reason and their names include the criterion IDs.
+- [ ] 8 (R16, R17): Implement the family-status and registered-CNIC checks inside `distribute` before stock is checked or changed | Files: `lib/ration-desk.ts` | Done when: R16-a to R16-f and R17-a pass and every refusal leaves stock and records unchanged.
+- [ ] 9 (R20, R21): Write failing tests R20-a, R20-b, and R21-a for stock reduction and one slip per successful ration | Files: `tests/02-stock-distribution.test.ts` | Done when: the 3 tests fail for the expected missing-save reason and R21-a checks a non-empty slip number.
+- [ ] 10 (R20, R21): Implement stock deduction, one slip record, and saved-distribution restore so a reloaded desk keeps the same history | Files: `lib/ration-desk.ts` | Done when: R20-a, R20-b, and R21-a pass, `getData` includes stock and distributions, and the exported contract is unchanged.
+- [ ] 11 (R14, R18): Write failing tests R14-a, R14-b, and R18-a to R18-c using only the spec's example values as placeholders, and keep the open questions in the spec | Files: `tests/02-stock-distribution.test.ts`, `specs/02-stock-distribution/spec.md` | Done when: the 5 tests exist with their criterion IDs, none is skipped or marked `.only`, and no guessed threshold or month rule is treated as confirmed.
+- [ ] 12 (R14, R18): After the client answers the low-stock and month questions, update the spec and then implement `getLowStockItems` and the once-a-month check | Files: `specs/02-stock-distribution/spec.md`, `lib/ration-desk.ts` | Done when: R14-a, R14-b, and R18-a to R18-c pass with the confirmed values and the spec change log records the answers.
+- [ ] Last (R11-R21): run `npm test` and `npm run build`, then tick this checklist and leave the spec status as Draft until the open client questions are answered | Files: `specs/02-stock-distribution/tasks.md` | Done when: both commands are green and the checklist is updated.
