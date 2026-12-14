@@ -75,6 +75,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "CNIC must be in the format 42101-1234567-1." };
       }
 
+      if (!/^03\d{9}$/.test(input.phone)) {
+        return { ok: false, error: "Phone must be 11 digits and start with 03." };
+      }
+
+      if (!AREAS.some((area) => area === input.area)) {
+        return { ok: false, error: "Area must be one of the allowed areas." };
+      }
+
       const status: Status = "review";
       families.push({ ...input, status });
       return { ok: true, status };
