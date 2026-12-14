@@ -91,7 +91,20 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "Monthly income must be a whole number of rupees." };
       }
 
-      const status: Status = "review";
+      if (families.some((family) => family.cnic === input.cnic)) {
+        return { ok: false, error: "CNIC is already registered." };
+      }
+
+      const incomePerPerson = input.income / input.members;
+      let status: Status;
+      if (incomePerPerson <= 8000) {
+        status = "eligible";
+      } else if (incomePerPerson <= 12000) {
+        status = "review";
+      } else {
+        status = "not_eligible";
+      }
+
       families.push({ ...input, status });
       return { ok: true, status };
     },
