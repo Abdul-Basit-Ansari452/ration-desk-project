@@ -166,7 +166,7 @@ describe("Feature 2: Stock and distribution (R11-R21)", () => {
 
   describe("R13 - Package by family size", () => {
     it("R13-a: Given an eligible family has 3 members and enough stock, when ration is given, then the Small package is used", () => {
-      const { desk, cnic } = readyDesk(3, 31999, LARGE);
+      const { desk, cnic } = readyDesk(3, 24000, LARGE);
 
       const result = expectDistribution(desk.distribute(cnic, "2026-12-14"));
 

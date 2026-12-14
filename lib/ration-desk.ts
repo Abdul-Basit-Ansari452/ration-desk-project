@@ -235,7 +235,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     distribute(cnic: string, _date: string): Result<{ slip: string; package: Record<Item, number> }> {
       const family = families.find((candidate) => candidate.cnic === cnic);
       if (!family) {
-        throw new Error("Not built yet");
+        return { ok: false, error: "CNIC is not registered." };
+      }
+      if (family.status !== "eligible") {
+        return { ok: false, error: "Only eligible families can get ration." };
       }
       const packageAmounts = choosePackage(family.members);
       if (!hasEnoughStock(stock, packageAmounts)) {
