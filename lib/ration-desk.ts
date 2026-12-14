@@ -83,6 +83,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "Area must be one of the allowed areas." };
       }
 
+      if (!Number.isInteger(input.members) || input.members < 1 || input.members > 20) {
+        return { ok: false, error: "Family members must be a whole number from 1 to 20." };
+      }
+
+      if (!Number.isInteger(input.income) || input.income < 0) {
+        return { ok: false, error: "Monthly income must be a whole number of rupees." };
+      }
+
       const status: Status = "review";
       families.push({ ...input, status });
       return { ok: true, status };
