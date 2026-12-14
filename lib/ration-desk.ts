@@ -35,6 +35,13 @@ export type Family = FamilyInput & { status: Status };
 
 type Stock = Record<Item, number>;
 
+const SMALL_PACKAGE: Stock = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
+const LARGE_PACKAGE: Stock = { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
+
+function choosePackage(members: number): Stock {
+  return { ...(members <= 4 ? SMALL_PACKAGE : LARGE_PACKAGE) };
+}
+
 function emptyStock(): Stock {
   return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
 }
@@ -215,8 +222,12 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       throw new Error("Not built yet");
     },
 
-    distribute(_cnic: string, _date: string): Result<{ slip: string; package: Record<Item, number> }> {
-      throw new Error("Not built yet");
+    distribute(cnic: string, _date: string): Result<{ slip: string; package: Record<Item, number> }> {
+      const family = families.find((candidate) => candidate.cnic === cnic);
+      if (!family) {
+        throw new Error("Not built yet");
+      }
+      return { ok: true, slip: "TBD", package: choosePackage(family.members) };
     },
 
     getMonthlyReport(_month: string): MonthlyReport {
