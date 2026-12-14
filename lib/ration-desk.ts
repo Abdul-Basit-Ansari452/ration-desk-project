@@ -42,6 +42,16 @@ function choosePackage(members: number): Stock {
   return { ...(members <= 4 ? SMALL_PACKAGE : LARGE_PACKAGE) };
 }
 
+function hasEnoughStock(stock: Stock, required: Stock): boolean {
+  return ITEMS.every((item) => stock[item] >= required[item]);
+}
+
+function takePackage(stock: Stock, required: Stock): void {
+  for (const item of ITEMS) {
+    stock[item] -= required[item];
+  }
+}
+
 function emptyStock(): Stock {
   return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
 }
@@ -227,7 +237,12 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       if (!family) {
         throw new Error("Not built yet");
       }
-      return { ok: true, slip: "TBD", package: choosePackage(family.members) };
+      const packageAmounts = choosePackage(family.members);
+      if (!hasEnoughStock(stock, packageAmounts)) {
+        return { ok: false, error: "Not enough stock for this package." };
+      }
+      takePackage(stock, packageAmounts);
+      return { ok: true, slip: "TBD", package: { ...packageAmounts } };
     },
 
     getMonthlyReport(_month: string): MonthlyReport {
