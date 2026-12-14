@@ -14,6 +14,7 @@ export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
 const CNIC_FORMAT = /^(\d{5})-\d{7}-(\d)$/;
 const PHONE_FORMAT = /^03\d{9}$/;
+const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 const ELIGIBLE_LIMIT = 8000;
 const REVIEW_LIMIT = 12000;
 
@@ -34,6 +35,12 @@ export type FamilyInput = {
 export type Family = FamilyInput & { status: Status };
 
 type Stock = Record<Item, number>;
+type Distribution = {
+  cnic: string;
+  date: string;
+  slip: string;
+  package: Stock;
+};
 
 const SMALL_PACKAGE: Stock = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
 const LARGE_PACKAGE: Stock = { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
@@ -58,6 +65,33 @@ function emptyStock(): Stock {
 
 function isItem(item: string): item is Item {
   return ITEMS.some((allowed) => allowed === item);
+}
+
+function isStock(value: unknown): value is Stock {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const stock = value as Record<string, unknown>;
+  return ITEMS.every((item) => {
+    const quantity = stock[item];
+    return typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0;
+  });
+}
+
+function isDistribution(value: unknown): value is Distribution {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const distribution = value as Partial<Distribution>;
+  return (
+    typeof distribution.cnic === "string" &&
+    CNIC_FORMAT.test(distribution.cnic) &&
+    typeof distribution.date === "string" &&
+    DATE_FORMAT.test(distribution.date) &&
+    typeof distribution.slip === "string" &&
+    distribution.slip.trim() !== "" &&
+    isStock(distribution.package)
+  );
 }
 
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
@@ -156,6 +190,20 @@ function readSavedStock(saved?: DeskData): Stock {
   return stock;
 }
 
+function readSavedDistributions(saved?: DeskData): Distribution[] {
+  if (!saved || typeof saved !== "object") {
+    return [];
+  }
+  const { distributions } = saved as { distributions?: unknown };
+  if (!Array.isArray(distributions)) {
+    return [];
+  }
+  return distributions.filter(isDistribution).map((distribution) => ({
+    ...distribution,
+    package: { ...distribution.package },
+  }));
+}
+
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
   const match = CNIC_FORMAT.exec(cnic);
@@ -172,6 +220,7 @@ export function maskCnic(cnic: string): string {
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = readSavedFamilies(saved);
   const stock = readSavedStock(saved);
+  const distributions: Distribution[] = readSavedDistributions(saved);
 
   return {
     registerFamily(input: FamilyInput): Result<{ status: Status }> {
@@ -232,7 +281,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       throw new Error("Not built yet");
     },
 
-    distribute(cnic: string, _date: string): Result<{ slip: string; package: Record<Item, number> }> {
+    distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
       const family = families.find((candidate) => candidate.cnic === cnic);
       if (!family) {
         return { ok: false, error: "CNIC is not registered." };
@@ -244,8 +293,11 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       if (!hasEnoughStock(stock, packageAmounts)) {
         return { ok: false, error: "Not enough stock for this package." };
       }
+      // The exact slip format is still an open question; use a simple unique placeholder.
+      const slip = `SLIP-${distributions.length + 1}`;
       takePackage(stock, packageAmounts);
-      return { ok: true, slip: "TBD", package: { ...packageAmounts } };
+      distributions.push({ cnic, date, slip, package: { ...packageAmounts } });
+      return { ok: true, slip, package: { ...packageAmounts } };
     },
 
     getMonthlyReport(_month: string): MonthlyReport {
@@ -253,7 +305,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getData(): DeskData {
-      return { families, stock: { ...stock } };
+      return {
+        families,
+        stock: { ...stock },
+        distributions: distributions.map((distribution) => ({
+          ...distribution,
+          package: { ...distribution.package },
+        })),
+      };
     },
   };
 }
