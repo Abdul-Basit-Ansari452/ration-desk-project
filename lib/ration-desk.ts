@@ -63,5 +63,49 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const families: Family[] = [];
+
+  return {
+    registerFamily(input: FamilyInput): Result<{ status: Status }> {
+      if (input.name.trim() === "") {
+        return { ok: false, error: "Head of family name is required." };
+      }
+
+      if (!/^\d{5}-\d{7}-\d{1}$/.test(input.cnic)) {
+        return { ok: false, error: "CNIC must be in the format 42101-1234567-1." };
+      }
+
+      const status: Status = "review";
+      families.push({ ...input, status });
+      return { ok: true, status };
+    },
+
+    getFamily(cnic: string): Family | undefined {
+      return families.find((family) => family.cnic === cnic);
+    },
+
+    addStock(_item: string, _quantity: number): Result {
+      throw new Error("Not built yet");
+    },
+
+    getStock(): Record<Item, number> {
+      throw new Error("Not built yet");
+    },
+
+    getLowStockItems(): Item[] {
+      throw new Error("Not built yet");
+    },
+
+    distribute(_cnic: string, _date: string): Result<{ slip: string; package: Record<Item, number> }> {
+      throw new Error("Not built yet");
+    },
+
+    getMonthlyReport(_month: string): MonthlyReport {
+      throw new Error("Not built yet");
+    },
+
+    getData(): DeskData {
+      return { families };
+    },
+  };
 }
