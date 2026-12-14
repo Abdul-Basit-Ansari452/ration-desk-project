@@ -47,6 +47,9 @@ function addStock(desk: RationDesk, item: Item, quantity: number): void {
 
 function fillStock(desk: RationDesk, amounts: Record<Item, number>): void {
   for (const item of ITEMS) {
+    if (amounts[item] === 0) {
+      continue;
+    }
     addStock(desk, item, amounts[item]);
   }
 }
