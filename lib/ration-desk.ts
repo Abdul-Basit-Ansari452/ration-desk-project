@@ -55,7 +55,11 @@ export type RationDesk = {
 
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  const match = /^(\d{5})-\d{7}-(\d)$/.exec(cnic);
+  if (!match) {
+    return "*****-*******-*";
+  }
+  return `${match[1]}-*******-${match[2]}`;
 }
 
 /**

@@ -15,6 +15,6 @@
 - [x] 9 (R8): Write failing tests for income-per-person eligibility boundaries (R8-a to R8-f) | Files: `tests/01-families.test.ts` | Done when: tests run, the new R8 tests fail for the expected reason, and test names include `R8-a` to `R8-f`.
 - [x] 10 (R8): Implement income-per-person status calculation in `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R8-a to R8-f tests pass and returned/saved statuses match the spec.
 - [x] 11 (R9): Write failing test for CNIC masking criterion (R9-a) | Files: `tests/01-families.test.ts` | Done when: test runs, `R9-a` fails for the expected reason, and the test name includes `R9-a`.
-- [ ] 12 (R9): Implement `maskCnic` to return the masked CNIC format | Files: `lib/ration-desk.ts` | Done when: R9-a passes and full CNIC is not returned by the masking function.
+- [x] 12 (R9): Implement `maskCnic` to return the masked CNIC format | Files: `lib/ration-desk.ts` | Done when: R9-a passes and full CNIC is not returned by the masking function.
 - [ ] 13 (R1-R10): Refactor/test cleanup for Feature 1 only (no behavior changes) | Files: `lib/ration-desk.ts`, `tests/01-families.test.ts` | Done when: code is clearer, contract is unchanged, and all Feature 1 tests still pass.
 - [ ] Last (R1-R10): Run `npm test` and `npm run build`, then tick completed tasks and set `specs/01-families/spec.md` status to Done when the feature is complete | Files: `specs/01-families/tasks.md`, `specs/01-families/spec.md` | Done when: both commands are green and the checklist/status are updated.
