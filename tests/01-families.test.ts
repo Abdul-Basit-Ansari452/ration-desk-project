@@ -280,4 +280,42 @@ describe("Feature 1: Families (R1-R10)", () => {
       expect(saved.families).toHaveLength(1);
     }
   });
+
+  it("R2-b (saved data): Given a saved desk, when a new desk is made from its data, then the saved family is still available", () => {
+    const firstDesk = createRationDesk();
+    const first = firstDesk.registerFamily({ ...validFamily });
+
+    const reloadedDesk = createRationDesk(firstDesk.getData());
+
+    expect(first).toEqual({ ok: true, status: "eligible" });
+    expect(reloadedDesk.getFamily(validFamily.cnic)).toEqual({
+      ...validFamily,
+      status: "eligible",
+    });
+  });
+
+  it("R7-a (saved data): Given a family was saved in a previous desk, when the same CNIC is registered after reload, then registration is refused and nothing changes", () => {
+    const firstDesk = createRationDesk();
+    expect(firstDesk.registerFamily({ ...validFamily }).ok).toBe(true);
+
+    const reloadedDesk = createRationDesk(firstDesk.getData());
+    const result = reloadedDesk.registerFamily({
+      name: "Farzana Begum",
+      cnic: validFamily.cnic,
+      phone: "03009876543",
+      area: "Malir",
+      members: 3,
+      income: 15000,
+    });
+
+    expectRefusal(result);
+    expect(reloadedDesk.getFamily(validFamily.cnic)).toMatchObject({
+      name: "Amina Bibi",
+      cnic: validFamily.cnic,
+    });
+    const saved = reloadedDesk.getData() as { families?: unknown[] } | undefined;
+    if (saved && Array.isArray(saved.families)) {
+      expect(saved.families).toHaveLength(1);
+    }
+  });
 });

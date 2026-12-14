@@ -73,6 +73,43 @@ function getStatus(members: number, income: number): Status {
   return "not_eligible";
 }
 
+function isFamily(value: unknown): value is Family {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const family = value as Partial<Family>;
+  return (
+    typeof family.name === "string" &&
+    typeof family.cnic === "string" &&
+    CNIC_FORMAT.test(family.cnic) &&
+    typeof family.phone === "string" &&
+    PHONE_FORMAT.test(family.phone) &&
+    typeof family.area === "string" &&
+    isAllowedArea(family.area) &&
+    typeof family.members === "number" &&
+    Number.isInteger(family.members) &&
+    family.members >= 1 &&
+    family.members <= 20 &&
+    typeof family.income === "number" &&
+    Number.isInteger(family.income) &&
+    family.income >= 0 &&
+    (family.status === "eligible" ||
+      family.status === "review" ||
+      family.status === "not_eligible")
+  );
+}
+
+function readSavedFamilies(saved?: DeskData): Family[] {
+  if (!saved || typeof saved !== "object") {
+    return [];
+  }
+  const { families } = saved as { families?: unknown };
+  if (!Array.isArray(families)) {
+    return [];
+  }
+  return families.filter(isFamily).map((family) => ({ ...family }));
+}
+
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
   const match = CNIC_FORMAT.exec(cnic);
@@ -87,7 +124,7 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  const families: Family[] = [];
+  const families: Family[] = readSavedFamilies(saved);
 
   return {
     registerFamily(input: FamilyInput): Result<{ status: Status }> {
