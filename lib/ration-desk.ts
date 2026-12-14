@@ -12,6 +12,11 @@
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
 export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
+const CNIC_FORMAT = /^(\d{5})-\d{7}-(\d)$/;
+const PHONE_FORMAT = /^03\d{9}$/;
+const ELIGIBLE_LIMIT = 8000;
+const REVIEW_LIMIT = 12000;
+
 export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
 export type Status = "eligible" | "review" | "not_eligible";
@@ -53,9 +58,65 @@ export type RationDesk = {
   getData(): DeskData;
 };
 
+function isAllowedArea(area: string): boolean {
+  return AREAS.some((allowed) => allowed === area);
+}
+
+function getStatus(members: number, income: number): Status {
+  const incomePerPerson = income / members;
+  if (incomePerPerson <= ELIGIBLE_LIMIT) {
+    return "eligible";
+  }
+  if (incomePerPerson <= REVIEW_LIMIT) {
+    return "review";
+  }
+  return "not_eligible";
+}
+
+function isFamily(value: unknown): value is Family {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const family = value as Partial<Family>;
+  return (
+    typeof family.name === "string" &&
+    typeof family.cnic === "string" &&
+    CNIC_FORMAT.test(family.cnic) &&
+    typeof family.phone === "string" &&
+    PHONE_FORMAT.test(family.phone) &&
+    typeof family.area === "string" &&
+    isAllowedArea(family.area) &&
+    typeof family.members === "number" &&
+    Number.isInteger(family.members) &&
+    family.members >= 1 &&
+    family.members <= 20 &&
+    typeof family.income === "number" &&
+    Number.isInteger(family.income) &&
+    family.income >= 0 &&
+    (family.status === "eligible" ||
+      family.status === "review" ||
+      family.status === "not_eligible")
+  );
+}
+
+function readSavedFamilies(saved?: DeskData): Family[] {
+  if (!saved || typeof saved !== "object") {
+    return [];
+  }
+  const { families } = saved as { families?: unknown };
+  if (!Array.isArray(families)) {
+    return [];
+  }
+  return families.filter(isFamily).map((family) => ({ ...family }));
+}
+
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  const match = CNIC_FORMAT.exec(cnic);
+  if (!match) {
+    return "*****-*******-*";
+  }
+  return `${match[1]}-*******-${match[2]}`;
 }
 
 /**
@@ -63,5 +124,70 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const families: Family[] = readSavedFamilies(saved);
+
+  return {
+    registerFamily(input: FamilyInput): Result<{ status: Status }> {
+      if (input.name.trim() === "") {
+        return { ok: false, error: "Head of family name is required." };
+      }
+
+      if (!CNIC_FORMAT.test(input.cnic)) {
+        return { ok: false, error: "CNIC must be in the format 42101-1234567-1." };
+      }
+
+      if (!PHONE_FORMAT.test(input.phone)) {
+        return { ok: false, error: "Phone must be 11 digits and start with 03." };
+      }
+
+      if (!isAllowedArea(input.area)) {
+        return { ok: false, error: "Area must be one of the allowed areas." };
+      }
+
+      if (!Number.isInteger(input.members) || input.members < 1 || input.members > 20) {
+        return { ok: false, error: "Family members must be a whole number from 1 to 20." };
+      }
+
+      if (!Number.isInteger(input.income) || input.income < 0) {
+        return { ok: false, error: "Monthly income must be a whole number of rupees." };
+      }
+
+      if (families.some((family) => family.cnic === input.cnic)) {
+        return { ok: false, error: "CNIC is already registered." };
+      }
+
+      const status = getStatus(input.members, input.income);
+
+      families.push({ ...input, status });
+      return { ok: true, status };
+    },
+
+    getFamily(cnic: string): Family | undefined {
+      return families.find((family) => family.cnic === cnic);
+    },
+
+    addStock(_item: string, _quantity: number): Result {
+      throw new Error("Not built yet");
+    },
+
+    getStock(): Record<Item, number> {
+      throw new Error("Not built yet");
+    },
+
+    getLowStockItems(): Item[] {
+      throw new Error("Not built yet");
+    },
+
+    distribute(_cnic: string, _date: string): Result<{ slip: string; package: Record<Item, number> }> {
+      throw new Error("Not built yet");
+    },
+
+    getMonthlyReport(_month: string): MonthlyReport {
+      throw new Error("Not built yet");
+    },
+
+    getData(): DeskData {
+      return { families };
+    },
+  };
 }
