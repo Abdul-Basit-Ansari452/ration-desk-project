@@ -33,6 +33,16 @@ export type FamilyInput = {
 
 export type Family = FamilyInput & { status: Status };
 
+type Stock = Record<Item, number>;
+
+function emptyStock(): Stock {
+  return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+}
+
+function isItem(item: string): item is Item {
+  return ITEMS.some((allowed) => allowed === item);
+}
+
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
 export type Fail = { ok: false; error: string };
 export type Result<T = object> = ({ ok: true } & T) | Fail;
@@ -110,6 +120,25 @@ function readSavedFamilies(saved?: DeskData): Family[] {
   return families.filter(isFamily).map((family) => ({ ...family }));
 }
 
+function readSavedStock(saved?: DeskData): Stock {
+  const stock = emptyStock();
+  if (!saved || typeof saved !== "object") {
+    return stock;
+  }
+  const { stock: savedStock } = saved as { stock?: unknown };
+  if (!savedStock || typeof savedStock !== "object") {
+    return stock;
+  }
+  const values = savedStock as Record<string, unknown>;
+  for (const item of ITEMS) {
+    const quantity = values[item];
+    if (typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0) {
+      stock[item] = quantity;
+    }
+  }
+  return stock;
+}
+
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
   const match = CNIC_FORMAT.exec(cnic);
@@ -125,6 +154,7 @@ export function maskCnic(cnic: string): string {
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = readSavedFamilies(saved);
+  const stock = readSavedStock(saved);
 
   return {
     registerFamily(input: FamilyInput): Result<{ status: Status }> {
@@ -166,12 +196,19 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return families.find((family) => family.cnic === cnic);
     },
 
-    addStock(_item: string, _quantity: number): Result {
-      throw new Error("Not built yet");
+    addStock(item: string, quantity: number): Result {
+      if (!isItem(item)) {
+        return { ok: false, error: "Choose one of the 5 stock items." };
+      }
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Stock quantity must be a whole number above 0." };
+      }
+      stock[item] += quantity;
+      return { ok: true };
     },
 
     getStock(): Record<Item, number> {
-      throw new Error("Not built yet");
+      return { ...stock };
     },
 
     getLowStockItems(): Item[] {
@@ -187,7 +224,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getData(): DeskData {
-      return { families };
+      return { families, stock: { ...stock } };
     },
   };
 }

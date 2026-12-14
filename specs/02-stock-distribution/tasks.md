@@ -4,8 +4,8 @@
 
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 
-- [ ] 1 (R11, R12): Write failing tests R11-a and R12-a to R12-e for 5 items starting at 0 and whole-number stock arrivals above 0 | Files: `tests/02-stock-distribution.test.ts` | Done when: the 6 tests fail for the expected missing-stock-rule reason and their names include the criterion IDs.
-- [ ] 2 (R11, R12): Implement the 5-item stock baseline, `addStock`, `getStock`, and saved-stock restore without changing the exported contract | Files: `lib/ration-desk.ts` | Done when: R11-a and R12-a to R12-e pass, `npm test` is green for those tests, and refused arrivals leave stock unchanged.
+- [x] 1 (R11, R12): Write failing tests R11-a and R12-a to R12-e for 5 items starting at 0 and whole-number stock arrivals above 0 | Files: `tests/02-stock-distribution.test.ts` | Done when: the 6 tests fail for the expected missing-stock-rule reason and their names include the criterion IDs.
+- [x] 2 (R11, R12): Implement the 5-item stock baseline, `addStock`, `getStock`, and saved-stock restore without changing the exported contract | Files: `lib/ration-desk.ts` | Done when: R11-a and R12-a to R12-e pass, `npm test` is green for those tests, and refused arrivals leave stock unchanged.
 - [ ] 3 (R13): Write failing tests R13-a to R13-d for the Small package at 3 and 4 members and the Large package at 5 and 20 members | Files: `tests/02-stock-distribution.test.ts` | Done when: the 4 tests fail for the expected missing-package-rule reason and their names include R13-a to R13-d.
 - [ ] 4 (R13): Implement the package choice from family size and return it on a successful distribution | Files: `lib/ration-desk.ts` | Done when: R13-a to R13-d pass and the package amounts match the spec exactly.
 - [ ] 5 (R15, R19): Write failing tests R15-a, R15-b, and R19-a to R19-e for the 0 stock floor and all-or-nothing package checks | Files: `tests/02-stock-distribution.test.ts` | Done when: the 7 tests fail for the expected missing stock-check reason and every refusal test asserts that nothing is saved.
