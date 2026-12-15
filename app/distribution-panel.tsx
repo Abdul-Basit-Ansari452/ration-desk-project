@@ -73,7 +73,7 @@ export default function DistributionPanel({ desk, loaded, onSaved }: Props) {
             id="dist-cnic"
             value={cnic}
             onChange={(event) => setCnic(event.target.value)}
-            placeholder="42101-1234567-1"
+            placeholder="42101-*******-1"
             autoComplete="off"
           />
           <p className="hint">Enter the family CNIC. CNICs are shown masked in records.</p>

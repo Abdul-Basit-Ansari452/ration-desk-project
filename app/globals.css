@@ -27,6 +27,29 @@ h2 {
   color: #4c586b;
 }
 
+.desk-nav {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.desk-nav-link {
+  display: inline-block;
+  padding: 8px 12px;
+  border: 1px solid #bcc5d2;
+  border-radius: 6px;
+  background: #fff;
+  color: #1c2430;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.desk-nav-link:hover {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
 .families-grid {
   display: grid;
   grid-template-columns: minmax(280px, 380px) 1fr;
