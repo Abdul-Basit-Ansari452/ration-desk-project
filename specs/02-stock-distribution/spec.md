@@ -22,11 +22,11 @@ The welfare desk gives free ration every month, but stock can run out without wa
 - R13: Each family gets a fixed package based on its size:
   - Small (1 to 4 members): Flour 10 kg, Rice 5 kg, Sugar 2 kg, Oil 2 litres, Daal 2 kg.
   - Large (5 or more members): Flour 20 kg, Rice 10 kg, Sugar 4 kg, Oil 4 litres, Daal 4 kg.
-- R14: Show a warning when an item is running low. The low-stock limit is not stated in the brief and must be confirmed with the client.
+- R14: Show a warning when an item is running low. Provisional working baseline (product-owner assumption, awaiting final client confirmation): the low-stock limit is 5 for each item, and "low" means at or below 5 (`<= 5`).
 - R15: Stock can never go below 0.
 - R16: Only families with status **eligible** get ration. Families with status **review** or **not eligible** are refused with a clear message.
 - R17: A CNIC that is not registered is refused with a clear message.
-- R18: A family gets ration only once a month. Whether "month" means a calendar month or a rolling 30-day period is not stated in the brief and must be confirmed.
+- R18: A family gets ration only once a month. Provisional working baseline (product-owner assumption, awaiting final client confirmation): "once a month" means the same calendar month (`YYYY-MM`).
 - R19: The family gets the package for its size. If any one item does not have enough stock, the whole distribution is refused and nothing is changed.
 - R20: Giving ration reduces the stock by the package amounts.
 - R21: Every ration gets a slip number. The format and starting number are not stated in the brief and must be confirmed.
@@ -51,9 +51,9 @@ In the criteria below, "enough stock" means at least 10 kg flour, 5 kg rice, 2 k
 - R13-c: Given an eligible family has 5 members (just above 4, the start of Large) and enough stock, when ration is given, then the Large package is used: 20 kg flour, 10 kg rice, 4 kg sugar, 4 litres oil, and 4 kg daal.
 - R13-d: Given an eligible family has 20 members (the largest allowed family size), when ration is given and stock is at least 20 kg flour, 10 kg rice, 4 kg sugar, 4 litres oil, and 4 kg daal, then the Large package is used and no extra amount is calculated.
 
-### R14 - Low-stock warning (conditional example, pending client answer)
-- R14-a: If the client confirms a low-stock limit of 5 kg and that the warning applies at or below the limit, given the stock view shows flour at 5 kg (at the limit), 4 kg (just below), and 6 kg (just above), then a low warning is shown for 5 kg and 4 kg and is not shown for 6 kg. This is an example only; the real limit and whether it includes the limit itself are open questions.
-- R14-b: Given no low-stock limit has been confirmed yet and flour stock is 1 kg, when the stock view is opened, then no warning decision is guessed in this spec; the need for a warning is an open question and no stock is changed.
+### R14 - Low-stock warning (provisional baseline: limit 5, low means <= 5)
+- R14-a: Given the provisional low-stock limit is 5 for each item and the warning applies at or below the limit, when flour stock is 5 kg (at the limit), 4 kg (just below), and 6 kg (just above), then a low warning is shown for 5 kg and 4 kg and is not shown for 6 kg.
+- R14-b: Given the provisional low-stock limit is 5 and flour stock is 1 kg (below the limit) while the other four items are 0 kg, when low-stock items are checked, then all items at or below 5 are reported as low (including flour) and stock is unchanged.
 
 ### R15 - Stock never below 0
 - R15-a: Given rice stock is 0 kg (at the lowest limit), when a volunteer tries to give a Small package that needs 5 kg, then the distribution is refused with a clear message, nothing is saved, and rice remains 0 kg, never -1 kg (just below 0).
@@ -70,10 +70,10 @@ In the criteria below, "enough stock" means at least 10 kg flour, 5 kg rice, 2 k
 ### R17 - Unregistered CNIC is refused
 - R17-a: Given CNIC 42101-9999999-9 is not registered and stock is enough, when a volunteer tries to give ration to that CNIC, then the distribution is refused with a clear message, nothing is saved, and no stock changes.
 
-### R18 - Once a month (calendar-month and rolling-30-day examples, pending client answer)
-- R18-a: If the client confirms "month" means calendar month, given family 42101-1234567-1 got ration on 2026-12-05, when the same CNIC is tried again on 2026-12-31 (same calendar month, 26 days later), then the distribution is refused with a clear message, nothing is saved, and no stock changes.
-- R18-b: If the client confirms "month" means calendar month, given family 42101-1234567-1 got ration on 2026-12-05, when the same CNIC is tried on 2027-01-01 (next calendar month, 27 days later) and the family is still eligible with enough stock, then ration is given.
-- R18-c: If the client confirms a rolling 30-day cooldown, given family 42101-1234567-1 got ration on 2026-12-01, when the same CNIC is tried on 2026-12-29 (day 29, just below 30), then it is refused with a clear message and nothing is saved; on 2026-12-30 (day 30, at the limit), then it is refused with a clear message and nothing is saved; and on 2026-12-31 (day 31, just above the limit), then it is allowed if all other rules pass.
+### R18 - Once a month (provisional baseline: same calendar month YYYY-MM)
+- R18-a: Given the provisional rule is same calendar month (`YYYY-MM`) and family 42101-1234567-1 got ration on 2026-12-05, when the same CNIC is tried again on 2026-12-31 (same calendar month, 26 days later), then the distribution is refused with a clear message, nothing is saved, and no stock changes.
+- R18-b: Given the provisional rule is same calendar month (`YYYY-MM`) and family 42101-1234567-1 got ration on 2026-12-05, when the same CNIC is tried on 2027-01-01 (next calendar month, 27 days later) and the family is still eligible with enough stock, then ration is given.
+- R18-c: Given the provisional rule is same calendar month (`YYYY-MM`) and family 42101-1234567-1 got ration on 2026-12-01, when the same CNIC is tried again on 2026-12-15 (same calendar month), then the distribution is refused with a clear message, nothing is saved, and no stock changes.
 
 ### R19 - Correct package or refuse the whole distribution (stock limits at, just below, and just above)
 - R19-a: Given an eligible family has 4 members and stock is exactly 10 kg flour, 5 kg rice, 2 kg sugar, 2 litres oil, and 2 kg daal, when ration is given, then the Small package is handed out because every needed amount is present.
@@ -111,10 +111,10 @@ In the criteria below, "enough stock" means at least 10 kg flour, 5 kg rice, 2 k
 ## 7. Questions and client answers
 | Question | Client's answer |
 |---|---|
-| What is the low-stock limit for each of the 5 items, and does "low" mean at or below the limit or strictly below it? | No client meeting has taken place yet. Open question. |
+| What is the low-stock limit for each of the 5 items, and does "low" mean at or below the limit or strictly below it? | No client meeting has taken place yet. Provisional product-owner assumption for implementation (awaiting final client confirmation): low-stock limit is 5 for each item, and "low" means at or below 5 (`<= 5`). |
 | Should the low warning appear only on the stock view, or also during distribution? If several items are low, should all be listed? | No client meeting has taken place yet. Open question. |
-| Does "once a month" mean a calendar month or a rolling 30-day period? Which date and time zone are used? | No client meeting has taken place yet. Open question. |
-| On the month boundary, is 2026-12-31 still the same month as 2026-12-05, and is 2027-01-01 a new month? | No client meeting has taken place yet. Open question. |
+| Does "once a month" mean a calendar month or a rolling 30-day period? Which date and time zone are used? | No client meeting has taken place yet. Provisional product-owner assumption for implementation (awaiting final client confirmation): "once a month" means the same calendar month (`YYYY-MM`). Time zone remains open. |
+| On the month boundary, is 2026-12-31 still the same month as 2026-12-05, and is 2027-01-01 a new month? | No client meeting has taken place yet. Provisional assumption: 2026-12-31 is the same calendar month as 2026-12-05; 2027-01-01 is a new month. Awaiting final client confirmation. |
 | What exact slip number format should be used, and what number should the first slip have? | No client meeting has taken place yet. Open question. |
 | Should a slip or any distribution screen show a masked CNIC only? | No client meeting has taken place yet. Open question. |
 | What exact clear messages should be shown for each refusal (invalid stock, review, not eligible, unregistered CNIC, same month, not enough stock)? | No client meeting has taken place yet. Open question. |
@@ -125,3 +125,4 @@ In the criteria below, "enough stock" means at least 10 kg flour, 5 kg rice, 2 k
 
 ## 8. Change log
 - v1 (2026-12-15): first draft based on CLIENT-BRIEF.md rules R11-R21. No client meeting has taken place yet; open questions recorded instead of guessed answers.
+- v2 (2026-12-15): recorded provisional product-owner assumptions for implementation (awaiting final client confirmation): R14 low-stock limit is 5 for each item and "low" means `<= 5`; R18 "once a month" means same calendar month (`YYYY-MM`). No client meeting held yet.

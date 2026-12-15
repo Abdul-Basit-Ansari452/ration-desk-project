@@ -17,6 +17,7 @@ const PHONE_FORMAT = /^03\d{9}$/;
 const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 const ELIGIBLE_LIMIT = 8000;
 const REVIEW_LIMIT = 12000;
+const LOW_STOCK_LIMIT = 5;
 
 export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
@@ -65,6 +66,10 @@ function emptyStock(): Stock {
 
 function isItem(item: string): item is Item {
   return ITEMS.some((allowed) => allowed === item);
+}
+
+function monthOf(date: string): string {
+  return date.slice(0, 7);
 }
 
 function isStock(value: unknown): value is Stock {
@@ -278,7 +283,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getLowStockItems(): Item[] {
-      throw new Error("Not built yet");
+      return ITEMS.filter((item) => stock[item] <= LOW_STOCK_LIMIT);
     },
 
     distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
@@ -288,6 +293,9 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       }
       if (family.status !== "eligible") {
         return { ok: false, error: "Only eligible families can get ration." };
+      }
+      if (distributions.some((record) => record.cnic === cnic && monthOf(record.date) === monthOf(date))) {
+        return { ok: false, error: "This family has already received ration this month." };
       }
       const packageAmounts = choosePackage(family.members);
       if (!hasEnoughStock(stock, packageAmounts)) {

@@ -8,8 +8,8 @@ import {
   type Result,
 } from "../lib/ration-desk";
 
-// R14-a and R18-a/b/c use the example values in the spec as placeholders only.
-// Do not implement those rules until the client confirms the open questions.
+// R14 and R18 use the provisional product-owner assumptions recorded in the spec.
+// Awaiting final client confirmation: R14 low means <= 5; R18 means same calendar month (YYYY-MM).
 
 const SMALL: Record<Item, number> = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
 const LARGE: Record<Item, number> = { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
@@ -198,8 +198,8 @@ describe("Feature 2: Stock and distribution (R11-R21)", () => {
     });
   });
 
-  describe("R14 - Low-stock warning (placeholder values pending client answer)", () => {
-    it("R14-a: If a low-stock limit of 5 kg is confirmed at or below the limit, then flour at 5 kg and 4 kg warns and flour at 6 kg does not warn", () => {
+  describe("R14 - Low-stock warning (provisional baseline: <= 5)", () => {
+    it("R14-a: Given low-stock limit is 5 and low means at or below 5, when flour is 4 kg, 5 kg, then 6 kg, then it warns at 4 and 5 and does not warn at 6", () => {
       const desk = createRationDesk();
       addStock(desk, "flour", 4);
       expect(desk.getLowStockItems()).toContain("flour");
@@ -211,11 +211,13 @@ describe("Feature 2: Stock and distribution (R11-R21)", () => {
       expect(desk.getLowStockItems()).not.toContain("flour");
     });
 
-    it("R14-b: Given no low-stock limit has been confirmed and flour stock is 1 kg, when the stock view is opened, then no warning decision is guessed and stock is unchanged", () => {
+    it("R14-b: Given low-stock limit is 5 and flour stock is 1 kg, when low-stock items are checked, then flour is reported as low and stock is unchanged", () => {
       const desk = createRationDesk();
       addStock(desk, "flour", 1);
 
-      expect(desk.getLowStockItems()).toEqual([]);
+      const lowItems = desk.getLowStockItems();
+      expect(lowItems).toContain("flour");
+      expect(lowItems).toEqual(["flour", "rice", "sugar", "oil", "daal"]);
       expectStock(desk, stockOf({ flour: 1 }));
     });
   });
@@ -317,8 +319,8 @@ describe("Feature 2: Stock and distribution (R11-R21)", () => {
     });
   });
 
-  describe("R18 - Once a month (placeholder values pending client answer)", () => {
-    it("R18-a: If calendar month is confirmed, then a ration on 2026-12-05 refuses the same CNIC on 2026-12-31 and saves nothing", () => {
+  describe("R18 - Once a month (provisional baseline: same calendar month YYYY-MM)", () => {
+    it("R18-a: Given the calendar-month rule, a ration on 2026-12-05 refuses the same CNIC on 2026-12-31 and saves nothing", () => {
       const { desk, cnic } = servedDesk("2026-12-05");
       const afterFirst = stockOf({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 });
 
@@ -329,7 +331,7 @@ describe("Feature 2: Stock and distribution (R11-R21)", () => {
       expect(distributionCount(desk)).toBe(1);
     });
 
-    it("R18-b: If calendar month is confirmed, then a ration on 2026-12-05 allows the same CNIC on 2027-01-01 when stock is enough", () => {
+    it("R18-b: Given the calendar-month rule, a ration on 2026-12-05 allows the same CNIC on 2027-01-01 when stock is enough", () => {
       const { desk, cnic } = servedDesk("2026-12-05");
 
       const result = expectDistribution(desk.distribute(cnic, "2027-01-01"));
@@ -339,24 +341,15 @@ describe("Feature 2: Stock and distribution (R11-R21)", () => {
       expect(distributionCount(desk)).toBe(2);
     });
 
-    it("R18-c: If a rolling 30-day cooldown is confirmed, then day 29 and day 30 are refused and day 31 is allowed", () => {
-      const day29 = servedDesk("2026-12-01");
-      const result29 = day29.desk.distribute(day29.cnic, "2026-12-29");
-      expectRefusal(result29);
-      expectStock(day29.desk, stockOf({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 }));
-      expect(distributionCount(day29.desk)).toBe(1);
+    it("R18-c: Given the calendar-month rule, a ration on 2026-12-01 refuses the same CNIC on 2026-12-15 and saves nothing", () => {
+      const { desk, cnic } = servedDesk("2026-12-01");
+      const afterFirst = stockOf({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 });
 
-      const day30 = servedDesk("2026-12-01");
-      const result30 = day30.desk.distribute(day30.cnic, "2026-12-30");
-      expectRefusal(result30);
-      expectStock(day30.desk, stockOf({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 }));
-      expect(distributionCount(day30.desk)).toBe(1);
+      const result = desk.distribute(cnic, "2026-12-15");
 
-      const day31 = servedDesk("2026-12-01");
-      const result31 = expectDistribution(day31.desk.distribute(day31.cnic, "2026-12-31"));
-      expect(result31.package).toEqual(SMALL);
-      expectStock(day31.desk, stockOf());
-      expect(distributionCount(day31.desk)).toBe(2);
+      expectRefusal(result);
+      expectStock(desk, afterFirst);
+      expect(distributionCount(desk)).toBe(1);
     });
   });
 
