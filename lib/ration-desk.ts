@@ -72,6 +72,22 @@ function monthOf(date: string): string {
   return date.slice(0, 7);
 }
 
+function isStrictDate(date: string): boolean {
+  if (!DATE_FORMAT.test(date)) {
+    return false;
+  }
+  const [yearText, monthText, dayText] = date.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
 function isStock(value: unknown): value is Stock {
   if (!value || typeof value !== "object") {
     return false;
@@ -287,6 +303,9 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
+      if (!isStrictDate(date)) {
+        return { ok: false, error: "Date must be in YYYY-MM-DD format." };
+      }
       const family = families.find((candidate) => candidate.cnic === cnic);
       if (!family) {
         return { ok: false, error: "CNIC is not registered." };
