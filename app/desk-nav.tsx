@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 
 export default function DeskNav() {
   return (
@@ -8,6 +8,9 @@ export default function DeskNav() {
       </Link>
       <Link className="desk-nav-link" href="/distribution">
         Distribution day
+      </Link>
+      <Link className="desk-nav-link" href="/report">
+        Monthly report
       </Link>
     </nav>
   );
