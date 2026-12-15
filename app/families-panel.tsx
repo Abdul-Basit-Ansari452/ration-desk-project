@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   AREAS,
-  createRationDesk,
   maskCnic,
-  type DeskData,
   type Family,
   type FamilyInput,
   type RationDesk,
   type Status,
 } from "../lib/ration-desk";
-
-const STORAGE_KEY = "ration-desk-families-v1";
 
 const STATUS_LABELS: Record<Status, string> = {
   eligible: "Eligible",
@@ -40,40 +36,22 @@ const emptyForm: FormState = {
   income: "",
 };
 
-function familiesFrom(data: DeskData): Family[] {
-  if (!data || typeof data !== "object") {
-    return [];
-  }
-  const { families } = data as { families?: Family[] };
-  return Array.isArray(families) ? families : [];
-}
-
 function numberOrInvalid(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
 }
 
-export default function FamiliesPanel() {
-  const [desk, setDesk] = useState<RationDesk>(() => createRationDesk());
-  const [families, setFamilies] = useState<Family[]>([]);
+type Props = {
+  desk: RationDesk;
+  loaded: boolean;
+  onSaved: () => void;
+};
+
+export default function FamiliesPanel({ desk, loaded, onSaved }: Props) {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [feedback, setFeedback] = useState<Feedback>(null);
-  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    let nextDesk = createRationDesk();
-    const savedText = window.localStorage.getItem(STORAGE_KEY);
-    if (savedText) {
-      try {
-        const saved: DeskData = JSON.parse(savedText);
-        nextDesk = createRationDesk(saved);
-      } catch {
-        nextDesk = createRationDesk();
-      }
-    }
-    setDesk(nextDesk);
-    setFamilies(familiesFrom(nextDesk.getData()));
-    setLoaded(true);
-  }, []);
+  const data = desk.getData() as { families?: Family[] } | null;
+  const families = Array.isArray(data?.families) ? data.families : [];
 
   function updateField(field: keyof FormState, value: string): void {
     setForm((current) => ({ ...current, [field]: value }));
@@ -98,9 +76,7 @@ export default function FamiliesPanel() {
       return;
     }
 
-    const data = desk.getData();
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    setFamilies(familiesFrom(data));
+    onSaved();
     setForm(emptyForm);
     setFeedback({
       kind: "success",
