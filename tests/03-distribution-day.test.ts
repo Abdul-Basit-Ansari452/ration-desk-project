@@ -2,6 +2,7 @@
 import {
   createRationDesk,
   ITEMS,
+  maskCnic,
   type FamilyInput,
   type Item,
   type RationDesk,
@@ -255,4 +256,49 @@ describe("Feature 3: Distribution day (R16-R21)", () => {
       expectStock(desk, shortStock);
     });
   });
+
+  describe("R21 - Every successful ration gets a slip number", () => {
+    it("R21-a: Given no distributions have been recorded and an eligible family of 4 members receives ration successfully on 2026-12-14, when the distribution is completed, then exactly 1 distribution record exists and it has a non-empty slip number", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-3234567-1", members: 4, income: 32000 });
+      fillStock(desk, SMALL);
+
+      const result = expectDistribution(desk.distribute(cnic, "2026-12-14"));
+
+      expect(distributionCount(desk)).toBe(1);
+      expect(result.slip).toMatch(/\S/);
+      expect(result.slip.length).toBeGreaterThan(0);
+    });
+
+    it("R21-b: Given one successful distribution already exists and a different eligible family receives ration successfully in a later allowed month, when completed, then a second distribution record exists and each successful ration has a non-empty sequential slip number in the existing format", () => {
+      const desk = createRationDesk();
+      const cnic1 = register(desk, { cnic: "42101-3234567-2", members: 4, income: 32000 });
+      const cnic2 = register(desk, { cnic: "42101-3234567-3", members: 4, income: 32000 });
+      fillStock(desk, LARGE);
+
+      const first = expectDistribution(desk.distribute(cnic1, "2026-12-14"));
+      const second = expectDistribution(desk.distribute(cnic2, "2027-01-14"));
+
+      expect(distributionCount(desk)).toBe(2);
+      expect(first.slip).toBe("SLIP-1");
+      expect(second.slip).toBe("SLIP-2");
+    });
+  });
+
+  describe("R9 - CNIC masking support", () => {
+    it("R9-a: Given a distribution record exists for CNIC 42101-1234567-1, when the CNIC is masked for display, then it is shown as 42101-*******-1 and the full CNIC is not shown", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-1234567-1", members: 4, income: 32000 });
+      fillStock(desk, SMALL);
+      expectDistribution(desk.distribute(cnic, "2026-12-14"));
+
+      const saved = desk.getData() as { distributions?: Array<{ cnic: string }> };
+      const savedCnic = saved.distributions?.[0]?.cnic ?? "";
+
+      expect(maskCnic(savedCnic)).toBe("42101-*******-1");
+      expect(maskCnic(savedCnic)).not.toBe(savedCnic);
+      expect(maskCnic(savedCnic)).not.toContain("1234567");
+    });
+  });
 });
+
