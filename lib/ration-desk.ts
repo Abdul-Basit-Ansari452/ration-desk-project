@@ -14,8 +14,10 @@ export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
 const CNIC_FORMAT = /^(\d{5})-\d{7}-(\d)$/;
 const PHONE_FORMAT = /^03\d{9}$/;
+const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 const ELIGIBLE_LIMIT = 8000;
 const REVIEW_LIMIT = 12000;
+const LOW_STOCK_LIMIT = 5;
 
 export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
@@ -32,6 +34,70 @@ export type FamilyInput = {
 };
 
 export type Family = FamilyInput & { status: Status };
+
+type Stock = Record<Item, number>;
+type Distribution = {
+  cnic: string;
+  date: string;
+  slip: string;
+  package: Stock;
+};
+
+const SMALL_PACKAGE: Stock = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
+const LARGE_PACKAGE: Stock = { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
+
+function choosePackage(members: number): Stock {
+  return { ...(members <= 4 ? SMALL_PACKAGE : LARGE_PACKAGE) };
+}
+
+function hasEnoughStock(stock: Stock, required: Stock): boolean {
+  return ITEMS.every((item) => stock[item] >= required[item]);
+}
+
+function takePackage(stock: Stock, required: Stock): void {
+  for (const item of ITEMS) {
+    stock[item] -= required[item];
+  }
+}
+
+function emptyStock(): Stock {
+  return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+}
+
+function isItem(item: string): item is Item {
+  return ITEMS.some((allowed) => allowed === item);
+}
+
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+
+function isStock(value: unknown): value is Stock {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const stock = value as Record<string, unknown>;
+  return ITEMS.every((item) => {
+    const quantity = stock[item];
+    return typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0;
+  });
+}
+
+function isDistribution(value: unknown): value is Distribution {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const distribution = value as Partial<Distribution>;
+  return (
+    typeof distribution.cnic === "string" &&
+    CNIC_FORMAT.test(distribution.cnic) &&
+    typeof distribution.date === "string" &&
+    DATE_FORMAT.test(distribution.date) &&
+    typeof distribution.slip === "string" &&
+    distribution.slip.trim() !== "" &&
+    isStock(distribution.package)
+  );
+}
 
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
 export type Fail = { ok: false; error: string };
@@ -110,6 +176,39 @@ function readSavedFamilies(saved?: DeskData): Family[] {
   return families.filter(isFamily).map((family) => ({ ...family }));
 }
 
+function readSavedStock(saved?: DeskData): Stock {
+  const stock = emptyStock();
+  if (!saved || typeof saved !== "object") {
+    return stock;
+  }
+  const { stock: savedStock } = saved as { stock?: unknown };
+  if (!savedStock || typeof savedStock !== "object") {
+    return stock;
+  }
+  const values = savedStock as Record<string, unknown>;
+  for (const item of ITEMS) {
+    const quantity = values[item];
+    if (typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0) {
+      stock[item] = quantity;
+    }
+  }
+  return stock;
+}
+
+function readSavedDistributions(saved?: DeskData): Distribution[] {
+  if (!saved || typeof saved !== "object") {
+    return [];
+  }
+  const { distributions } = saved as { distributions?: unknown };
+  if (!Array.isArray(distributions)) {
+    return [];
+  }
+  return distributions.filter(isDistribution).map((distribution) => ({
+    ...distribution,
+    package: { ...distribution.package },
+  }));
+}
+
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
   const match = CNIC_FORMAT.exec(cnic);
@@ -125,6 +224,8 @@ export function maskCnic(cnic: string): string {
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = readSavedFamilies(saved);
+  const stock = readSavedStock(saved);
+  const distributions: Distribution[] = readSavedDistributions(saved);
 
   return {
     registerFamily(input: FamilyInput): Result<{ status: Status }> {
@@ -166,20 +267,45 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return families.find((family) => family.cnic === cnic);
     },
 
-    addStock(_item: string, _quantity: number): Result {
-      throw new Error("Not built yet");
+    addStock(item: string, quantity: number): Result {
+      if (!isItem(item)) {
+        return { ok: false, error: "Choose one of the 5 stock items." };
+      }
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Stock quantity must be a whole number above 0." };
+      }
+      stock[item] += quantity;
+      return { ok: true };
     },
 
     getStock(): Record<Item, number> {
-      throw new Error("Not built yet");
+      return { ...stock };
     },
 
     getLowStockItems(): Item[] {
-      throw new Error("Not built yet");
+      return ITEMS.filter((item) => stock[item] <= LOW_STOCK_LIMIT);
     },
 
-    distribute(_cnic: string, _date: string): Result<{ slip: string; package: Record<Item, number> }> {
-      throw new Error("Not built yet");
+    distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }> {
+      const family = families.find((candidate) => candidate.cnic === cnic);
+      if (!family) {
+        return { ok: false, error: "CNIC is not registered." };
+      }
+      if (family.status !== "eligible") {
+        return { ok: false, error: "Only eligible families can get ration." };
+      }
+      if (distributions.some((record) => record.cnic === cnic && monthOf(record.date) === monthOf(date))) {
+        return { ok: false, error: "This family has already received ration this month." };
+      }
+      const packageAmounts = choosePackage(family.members);
+      if (!hasEnoughStock(stock, packageAmounts)) {
+        return { ok: false, error: "Not enough stock for this package." };
+      }
+      // The exact slip format is still an open question; use a simple unique placeholder.
+      const slip = `SLIP-${distributions.length + 1}`;
+      takePackage(stock, packageAmounts);
+      distributions.push({ cnic, date, slip, package: { ...packageAmounts } });
+      return { ok: true, slip, package: { ...packageAmounts } };
     },
 
     getMonthlyReport(_month: string): MonthlyReport {
@@ -187,7 +313,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getData(): DeskData {
-      return { families };
+      return {
+        families,
+        stock: { ...stock },
+        distributions: distributions.map((distribution) => ({
+          ...distribution,
+          package: { ...distribution.package },
+        })),
+      };
     },
   };
 }

@@ -34,6 +34,11 @@ h2 {
   align-items: start;
 }
 
+.desk-grid {
+  display: grid;
+  gap: 20px;
+}
+
 .card {
   padding: 20px;
   border: 1px solid #dce1e8;
@@ -190,6 +195,58 @@ dd {
   margin: 0;
   overflow-wrap: anywhere;
   font-size: 14px;
+}
+
+.section-subtitle {
+  margin: 18px 0 10px;
+  font-size: 16px;
+}
+
+.stock-form {
+  margin-bottom: 6px;
+}
+
+.stock-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e1e5ec;
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.stock-name {
+  font-weight: 600;
+}
+
+.stock-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stock-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-warning {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {
