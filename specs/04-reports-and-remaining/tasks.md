@@ -14,3 +14,6 @@
 - [x] 8 (Route, R26, R9, R10): Wire CSV download action on `/report` (masked CNICs, safe CSV, correct filename) | Files: `app/report/page.tsx`, `lib/ration-desk.ts` (only if needed) | Done when: valid month downloads `ration-report-YYYY-MM.csv` with report values and masked CNICs only; invalid month shows clear error and downloads nothing.
 - [x] 9 (Route): Add clean navigation links across `/`, `/distribution`, and `/report` without breaking existing routes | Files: `app/desk-nav.tsx`, `app/page.tsx` (only if needed), `app/distribution/page.tsx` (only if needed), `app/globals.css` (only if needed) | Done when: nav links are visible and work across `/`, `/distribution`, and `/report`; existing Families & Stock and Distribution day screens still render intact.
 - [x] Last (R9, R10, R22-R26, Route): Run final verification for Feature 4 | Files: `specs/04-reports-and-remaining/tasks.md` (tick only when done) | Done when: `npm test` and `npm run build` pass, `/report` is dedicated and navigable from/to `/` and `/distribution`, R22-R26 behavior is covered, CNICs are masked everywhere (screen/CSV), invalid month shows clear error and saves/exports nothing, and spec remains `Approved` until merge/workflow says otherwise.
+
+
+

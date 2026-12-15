@@ -1,14 +1,12 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  createRationDesk,
   formatMonthlyReportCsv,
   type MonthlyReport,
-  type RationDesk,
 } from "../../lib/ration-desk";
 import DeskNav from "../desk-nav";
-import { loadDesk } from "../desk-storage";
+import { useDesk } from "../use-desk";
 
 type ReportState = ({ month: string } & MonthlyReport) | null;
 
@@ -19,16 +17,10 @@ function isStrictMonth(value: string): boolean {
 }
 
 export default function ReportPage() {
-  const [desk, setDesk] = useState<RationDesk>(() => createRationDesk());
-  const [loaded, setLoaded] = useState(false);
+  const { desk, loaded } = useDesk();
   const [month, setMonth] = useState("2026-12");
   const [error, setError] = useState("");
   const [report, setReport] = useState<ReportState>(null);
-
-  useEffect(() => {
-    setDesk(loadDesk());
-    setLoaded(true);
-  }, []);
 
   function handleShowReport(): void {
     const value = month.trim();
