@@ -7,17 +7,21 @@
 ## 1. Approach
 Keep all stock and distribution rules inside the existing business-rules contract and do not change exported names, inputs, or outputs. Start with 5 items at 0, add whole-number arrivals, choose the Small or Large package by family size, then check every refusal before changing any saved data. A successful distribution reduces stock once, records one slip, and is saved so a reloaded desk continues from the same stock and history. Write one failing test for every acceptance criterion before its code; R14 and R18 tests use the spec's example numbers only as placeholders and stay blocked until the client answers the open questions.
 
+For the UI, reuse the existing `RationDesk` contract from `lib/ration-desk.ts` (`createRationDesk`, `getData`, `addStock`, `getStock`, `getLowStockItems`, `distribute`, `maskCnic`) without changing any exported signature/contract. Keep business rules in `lib/`; `app/` only renders forms/lists, shows clear refusal/success messages, and persists the full desk data (`families`, `stock`, `distributions`) across reload. Any CNIC shown in the UI must be rendered with `maskCnic` (never full CNIC).
+
 ## 2. Files
 | File | New or changed | What it does |
 |---|---|---|
-| `lib/ration-desk.ts` | changed | Build R11-R21 inside the existing exported contract; extend saved data with stock and distributions; leave `getMonthlyReport` untouched because R22-R26 are out of scope. |
-| `tests/02-stock-distribution.test.ts` | new | One named test for each criterion R11-a through R21-a; tests are written before the matching code. |
-| `app/stock-panel.tsx` | new, later | Shows the 5 stock amounts, low warnings, and an add-stock form after the rule tests pass. |
-| `app/distribution-panel.tsx` | new, later | Takes a CNIC and date, shows the package and slip number, and shows clear refusal messages. |
-| `app/page.tsx` | changed, later | Places the two new panels beside the existing Families panel. |
-| `app/globals.css` | changed, later | Styles the stock and distribution panels; no business rules go here. |
-| `specs/02-stock-distribution/spec.md` | unchanged here | Source of rules and criterion IDs; update only after a client answer changes a rule. |
-| `specs/02-stock-distribution/tasks.md` | changed | Checklist for this feature. |
+| `lib/ration-desk.ts` | changed (no contract/signature changes) | Holds R11-R21 rules; UI wiring reuses existing exports only. |
+| `tests/02-stock-distribution.test.ts` | existing | Criterion-named tests for R11-R21; keep passing. |
+| `app/desk-storage.ts` | new | Shared localStorage key + load/save helpers for full `DeskData` (`families`, `stock`, `distributions`) so reload restores everything. |
+| `app/families-panel.tsx` | changed | Use shared desk/storage wiring; keep registered-family list showing masked CNICs only (`maskCnic`). |
+| `app/stock-panel.tsx` | new | Stock UI (R11, R12, R14, R15): add-stock form, current 5-item stock view, low-stock warning when `getLowStockItems()` includes an item (`<= 5` provisional), clear refusal messages, no stock change on refusal. |
+| `app/distribution-panel.tsx` | new | Distribution UI (R13, R16-R21): CNIC/date form, calls `distribute`, shows clear refusal/success messages, shows slip/package on success, masks any displayed CNIC, and never saves/changes state on refusal. |
+| `app/page.tsx` | changed | Renders families, stock, and distribution panels together. |
+| `app/globals.css` | changed if needed | Small layout/styles for the new panels only (no business rules). |
+| `specs/02-stock-distribution/spec.md` | unchanged in this UI tasking step | Source of rules/criteria; already records provisional R14/R18 assumptions. |
+| `specs/02-stock-distribution/tasks.md` | changed | Adds ordered UI wiring tasks (one at a time) plus final verification task. |
 
 ## 3. Data
 Store the existing families, the 5 stock amounts, and one record per successful distribution. A new desk with no saved data starts with all stock at 0 and no distributions. Older saved data that has only families must still load, using 0 for stock and an empty distribution history.
