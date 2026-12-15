@@ -15,6 +15,7 @@ export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 const CNIC_FORMAT = /^(\d{5})-\d{7}-(\d)$/;
 const PHONE_FORMAT = /^03\d{9}$/;
 const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_FORMAT = /^\d{4}-\d{2}$/;
 const ELIGIBLE_LIMIT = 8000;
 const REVIEW_LIMIT = 12000;
 const LOW_STOCK_LIMIT = 5;
@@ -64,6 +65,16 @@ function emptyStock(): Stock {
   return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
 }
 
+function emptyAreaCounts(): Record<Area, number> {
+  return {
+    "Naya Nazimabad": 0,
+    Orangi: 0,
+    Korangi: 0,
+    Lyari: 0,
+    Malir: 0,
+  };
+}
+
 function isItem(item: string): item is Item {
   return ITEMS.some((allowed) => allowed === item);
 }
@@ -86,6 +97,16 @@ function isStrictDate(date: string): boolean {
     parsed.getUTCMonth() === month - 1 &&
     parsed.getUTCDate() === day
   );
+}
+
+function isStrictMonth(month: string): boolean {
+  if (!MONTH_FORMAT.test(month)) {
+    return false;
+  }
+  const [yearText, monthText] = month.split("-");
+  const year = Number(yearText);
+  const monthNumber = Number(monthText);
+  return Number.isInteger(year) && monthNumber >= 1 && monthNumber <= 12;
 }
 
 function isStock(value: unknown): value is Stock {
@@ -327,8 +348,39 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: true, slip, package: { ...packageAmounts } };
     },
 
-    getMonthlyReport(_month: string): MonthlyReport {
-      throw new Error("Not built yet");
+    getMonthlyReport(month: string): MonthlyReport {
+      if (!isStrictMonth(month)) {
+        throw new Error("Month must be in YYYY-MM format.");
+      }
+
+      const byArea = emptyAreaCounts();
+      const stockUsed = emptyStock();
+      const servedCnics = new Set<string>();
+
+      for (const record of distributions) {
+        if (monthOf(record.date) !== month) {
+          continue;
+        }
+        servedCnics.add(record.cnic);
+        const family = families.find((candidate) => candidate.cnic === record.cnic);
+        if (family && isAllowedArea(family.area)) {
+          byArea[family.area as Area] += 1;
+        }
+        for (const item of ITEMS) {
+          stockUsed[item] += record.package[item];
+        }
+      }
+
+      const notServed = families
+        .filter((family) => family.status === "eligible" && !servedCnics.has(family.cnic))
+        .map((family) => maskCnic(family.cnic));
+
+      return {
+        familiesServed: servedCnics.size,
+        byArea,
+        stockUsed,
+        notServed,
+      };
     },
 
     getData(): DeskData {
@@ -343,3 +395,70 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
   };
 }
+
+function csvCell(value: string | number): string {
+  let text = String(value);
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  if (/[",\n\r]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+  return text;
+}
+
+function csvRow(values: Array<string | number>): string {
+  return values.map(csvCell).join(",");
+}
+
+function maskCnicForReport(cnic: string): string {
+  if (CNIC_FORMAT.test(cnic)) {
+    return maskCnic(cnic);
+  }
+  // Preserve already-masked values and keep any risky leading chars for CSV safety checks.
+  const match = cnic.match(/^([=+\-@\t\r]+)(\d{5}-\*{7}-\d)$/);
+  if (match) {
+    return match[1] + match[2];
+  }
+  if (/^\d{5}-\*{7}-\d$/.test(cnic)) {
+    return cnic;
+  }
+  return maskCnic(cnic);
+}
+
+export function formatMonthlyReportCsv(month: string, report: MonthlyReport): string {
+  if (!isStrictMonth(month)) {
+    throw new Error("Month must be in YYYY-MM format.");
+  }
+
+  const lines: string[] = [];
+  lines.push(csvRow(["Month", month]));
+  lines.push(csvRow(["Families served (unique)", report.familiesServed]));
+  lines.push("");
+
+  lines.push(csvRow(["Area", "Families served"]));
+  for (const area of AREAS) {
+    lines.push(csvRow([area, report.byArea[area] ?? 0]));
+  }
+  lines.push("");
+
+  lines.push(csvRow(["Item", "Quantity used"]));
+  for (const item of ITEMS) {
+    lines.push(csvRow([item, report.stockUsed[item] ?? 0]));
+  }
+  lines.push("");
+
+  lines.push(csvRow(["Not served eligible families (masked CNIC)"]));
+  if (report.notServed.length === 0) {
+    lines.push(csvRow(["None"]));
+  } else {
+    for (const cnic of report.notServed) {
+      lines.push(csvRow([maskCnicForReport(cnic)]));
+    }
+  }
+
+  return lines.join("\n");
+}
+
+
+
