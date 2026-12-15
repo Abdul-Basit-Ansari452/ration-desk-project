@@ -149,4 +149,45 @@ describe("Feature 3: Distribution day (R16-R21)", () => {
       expectStock(desk, SMALL);
     });
   });
+
+  describe("R18 - Once a month (calendar month YYYY-MM)", () => {
+    it("R18-a: Given the month rule is same calendar month and an eligible family already received ration on 2026-12-05, when ration is tried again on 2026-12-31, then it is refused with a clear message, nothing is saved, and no stock changes", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, {
+        cnic: "42101-1234567-4",
+        members: 4,
+        income: 32000,
+      });
+      fillStock(desk, LARGE);
+
+      const first = expectDistribution(desk.distribute(cnic, "2026-12-05"));
+      expect(first.package).toEqual(SMALL);
+      expectStock(desk, stockOf({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 }));
+
+      const second = desk.distribute(cnic, "2026-12-31");
+
+      expectRefusal(second);
+      expect(distributionCount(desk)).toBe(1);
+      expectStock(desk, stockOf({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 }));
+    });
+
+    it("R18-b: Given the month rule is same calendar month and an eligible family already received ration on 2026-12-05, when ration is tried on 2027-01-01 with enough stock, then distribution succeeds", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, {
+        cnic: "42101-1234567-5",
+        members: 4,
+        income: 32000,
+      });
+      fillStock(desk, LARGE);
+
+      const first = expectDistribution(desk.distribute(cnic, "2026-12-05"));
+      expect(first.package).toEqual(SMALL);
+
+      const second = expectDistribution(desk.distribute(cnic, "2027-01-01"));
+
+      expect(second.package).toEqual(SMALL);
+      expect(distributionCount(desk)).toBe(2);
+      expectStock(desk, stockOf());
+    });
+  });
 });
