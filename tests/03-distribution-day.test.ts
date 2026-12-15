@@ -190,4 +190,69 @@ describe("Feature 3: Distribution day (R16-R21)", () => {
       expectStock(desk, stockOf());
     });
   });
+
+  describe("R19 - Correct package, or refuse whole distribution when stock is short", () => {
+    it("R19-a: Given an eligible family with 4 members and stock is exactly 10 kg flour, 5 kg rice, 2 kg sugar, 2 litres oil, and 2 kg daal, when ration is given on 2026-12-14, then the Small package is given", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-1234567-6", members: 4, income: 32000 });
+      fillStock(desk, SMALL);
+
+      const result = expectDistribution(desk.distribute(cnic, "2026-12-14"));
+
+      expect(result.package).toEqual(SMALL);
+      expectStock(desk, stockOf());
+      expect(distributionCount(desk)).toBe(1);
+    });
+
+    it("R19-b: Given an eligible family with 5 members and stock is exactly 20 kg flour, 10 kg rice, 4 kg sugar, 4 litres oil, and 4 kg daal, when ration is given on 2026-12-14, then the Large package is given", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-1234567-7", members: 5, income: 40000 });
+      fillStock(desk, LARGE);
+
+      const result = expectDistribution(desk.distribute(cnic, "2026-12-14"));
+
+      expect(result.package).toEqual(LARGE);
+      expectStock(desk, stockOf());
+      expect(distributionCount(desk)).toBe(1);
+    });
+
+    it("R19-c: Given an eligible family with 4 members needs a Small package and flour is 1 kg short (9,5,2,2,2), when ration is tried on 2026-12-14, then the whole distribution is refused with a clear message, nothing is saved, and all stock amounts remain unchanged", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-1234567-8", members: 4, income: 32000 });
+      const shortStock = stockOf({ flour: 9, rice: 5, sugar: 2, oil: 2, daal: 2 });
+      fillStock(desk, shortStock);
+
+      const result = desk.distribute(cnic, "2026-12-14");
+
+      expectRefusal(result);
+      expect(distributionCount(desk)).toBe(0);
+      expectStock(desk, shortStock);
+    });
+  });
+
+  describe("R20 - Giving ration reduces stock", () => {
+    it("R20-a: Given stock is 12,7,3,3,3 and an eligible family of 4 members receives ration on 2026-12-14, when distribution succeeds, then stock becomes 2,2,1,1,1", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-1234567-9", members: 4, income: 32000 });
+      fillStock(desk, stockOf({ flour: 12, rice: 7, sugar: 3, oil: 3, daal: 3 }));
+
+      const result = expectDistribution(desk.distribute(cnic, "2026-12-14"));
+
+      expect(result.package).toEqual(SMALL);
+      expectStock(desk, stockOf({ flour: 2, rice: 2, sugar: 1, oil: 1, daal: 1 }));
+    });
+
+    it("R20-b: Given an eligible family of 4 members is refused because flour is short (9 kg but 10 needed), when the refusal happens, then stock remains exactly 9,5,2,2,2", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-2234567-1", members: 4, income: 32000 });
+      const shortStock = stockOf({ flour: 9, rice: 5, sugar: 2, oil: 2, daal: 2 });
+      fillStock(desk, shortStock);
+
+      const result = desk.distribute(cnic, "2026-12-14");
+
+      expectRefusal(result);
+      expect(distributionCount(desk)).toBe(0);
+      expectStock(desk, shortStock);
+    });
+  });
 });
