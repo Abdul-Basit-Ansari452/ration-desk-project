@@ -300,5 +300,87 @@ describe("Feature 3: Distribution day (R16-R21)", () => {
       expect(maskCnic(savedCnic)).not.toContain("1234567");
     });
   });
+
+  describe("R10/R16-R19 - Refusal priority and strict YYYY-MM-DD date validation (provisional defaults)", () => {
+    it("R10-b: Given an otherwise eligible registered family and enough stock, when distribution date is invalid 2026-2-5 (not strict YYYY-MM-DD), then it is refused with a clear date message, nothing is saved, and no stock changes", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-4234567-1", members: 4, income: 32000 });
+      fillStock(desk, SMALL);
+
+      const result = desk.distribute(cnic, "2026-2-5");
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toMatch(/date/i);
+      }
+      expect(distributionCount(desk)).toBe(0);
+      expectStock(desk, SMALL);
+    });
+
+    it("R16-R19-priority-a: Given invalid date 2026/12/14 and an unregistered CNIC, when distribution is attempted, then invalid input/date is refused first and nothing is saved", () => {
+      const desk = createRationDesk();
+      fillStock(desk, SMALL);
+
+      const result = desk.distribute("42101-9999999-9", "2026/12/14");
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toMatch(/date/i);
+        expect(result.error).not.toMatch(/not registered/i);
+      }
+      expect(distributionCount(desk)).toBe(0);
+      expectStock(desk, SMALL);
+    });
+
+    it("R16-R19-priority-b: Given a valid date but unregistered CNIC and insufficient stock, when distribution is attempted, then unregistered CNIC is refused before insufficient stock and nothing is saved", () => {
+      const desk = createRationDesk();
+      fillStock(desk, stockOf({ flour: 1, rice: 1, sugar: 1, oil: 1, daal: 1 }));
+
+      const result = desk.distribute("42101-9999999-8", "2026-12-14");
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toMatch(/not registered/i);
+        expect(result.error).not.toMatch(/stock/i);
+      }
+      expect(distributionCount(desk)).toBe(0);
+      expectStock(desk, stockOf({ flour: 1, rice: 1, sugar: 1, oil: 1, daal: 1 }));
+    });
+
+    it("R16-R19-priority-c: Given a valid date, registered review family, and insufficient stock, when distribution is attempted, then not-eligible/review refusal comes before insufficient stock and nothing is saved", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-4234567-2", members: 4, income: 32001 });
+      fillStock(desk, stockOf({ flour: 1, rice: 1, sugar: 1, oil: 1, daal: 1 }));
+
+      const result = desk.distribute(cnic, "2026-12-14");
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toMatch(/eligible/i);
+        expect(result.error).not.toMatch(/stock/i);
+      }
+      expect(distributionCount(desk)).toBe(0);
+      expectStock(desk, stockOf({ flour: 1, rice: 1, sugar: 1, oil: 1, daal: 1 }));
+    });
+
+    it("R16-R19-priority-d: Given a valid date, registered eligible family, duplicate calendar month, and insufficient stock, when distribution is attempted, then duplicate-month refusal comes before insufficient stock and nothing is saved", () => {
+      const desk = createRationDesk();
+      const cnic = register(desk, { cnic: "42101-4234567-4", members: 4, income: 32000 });
+      fillStock(desk, SMALL);
+      expectDistribution(desk.distribute(cnic, "2026-12-05"));
+      expectStock(desk, stockOf()); // stock is now empty/insufficient
+
+      const result = desk.distribute(cnic, "2026-12-20");
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toMatch(/month/i);
+        expect(result.error).not.toMatch(/stock/i);
+      }
+      expect(distributionCount(desk)).toBe(1);
+      expectStock(desk, stockOf());
+    });
+  });
 });
+
 
